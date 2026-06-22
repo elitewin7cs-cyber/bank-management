@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帳戶管理系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh}
+.header{background:#fff;border-bottom:1px solid #e5e5e5;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;color:#185FA5}
+.logo svg{width:22px;height:22px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav-btn{padding:7px 14px;border:1px solid transparent;border-radius:8px;font-size:13px;cursor:pointer;background:transparent;color:#555;font-weight:500;transition:all 0.15s}
+.nav-btn:hover{background:#f0f0f0}
+.nav-btn.active{background:#EBF3FB;border-color:#B5D4F4;color:#185FA5}
+.content{max-width:1100px;margin:0 auto;padding:20px}
+.tab-panel{display:none;flex-direction:column;gap:16px}
+.tab-panel.active{display:flex}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.metrics{grid-template-columns:1fr 1fr}}
+.metric{background:#fff;border-radius:10px;padding:14px 16px;border:1px solid #e8e8e8}
+.metric-label{font-size:12px;color:#888;margin-bottom:5px}
+.metric-value{font-size:22px;font-weight:600;color:#1a1a1a}
+.metric-value.pos{color:#1D9E75}
+.metric-value.neg{color:#E24B4A}
+.card{background:#fff;border-radius:10px;border:1px solid #e8e8e8;overflow:hidden}
+.card-header{padding:12px 16px;border-bottom:1px solid #f0f0f0;font-weight:600;font-size:14px;color:#444;display:flex;align-items:center;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 12px;background:#fafafa;font-weight:600;font-size:12px;color:#888;border-bottom:1px solid #f0f0f0;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f7f7f7;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:600}
+.badge-green{background:#EAF3DE;color:#3B6D11}
+.badge-red{background:#FCEBEB;color:#A32D2D}
+.badge-amber{background:#FAEEDA;color:#854F0B}
+.badge-blue{background:#E6F1FB;color:#185FA5}
+.store-box{background:linear-gradient(135deg,#E24B4A,#c0392b);color:#fff;border-radius:10px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.store-box-right{text-align:right}
+.store-label{font-size:12px;opacity:0.85;margin-bottom:4px}
+.store-value{font-size:26px;font-weight:700}
+.side-cards{display:flex;flex-direction:column;gap:10px}
+.side-card{background:#fff;border-radius:10px;border:1px solid #e8e8e8;padding:14px 16px}
+.side-card-title{font-size:11px;color:#999;margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.side-card-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:#555}
+.side-card-row span:last-child{font-weight:600;color:#1a1a1a}
+.overview-grid{display:grid;grid-template-columns:1fr 220px;gap:12px}
+@media(max-width:700px){.overview-grid{grid-template-columns:1fr}}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap}
+.filter-row input,.filter-row select{padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;color:#1a1a1a;background:#fff;outline:none}
+.filter-row input:focus,.filter-row select:focus{border-color:#185FA5}
+.filter-row input{flex:1;min-width:160px}
+.form-section{background:#fff;border-radius:10px;border:1px solid #e8e8e8;padding:20px}
+.form-section-title{font-size:14px;font-weight:600;color:#444;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #f0f0f0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:500px){.form-grid{grid-template-columns:1fr}}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:12px;color:#888;font-weight:500}
+.form-group input,.form-group select{padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;color:#1a1a1a;background:#fff;outline:none;transition:border 0.15s}
+.form-group input:focus,.form-group select:focus{border-color:#185FA5}
+.btn-row{display:flex;gap:8px;margin-top:4px}
+.btn-primary{padding:9px 20px;background:#185FA5;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;transition:background 0.15s}
+.btn-primary:hover{background:#1050890}
+.btn-secondary{padding:9px 20px;background:#fff;color:#555;border:1px solid #ddd;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500}
+.btn-danger{padding:5px 10px;background:#fff;color:#E24B4A;border:1px solid #f7c1c1;border-radius:6px;font-size:12px;cursor:pointer}
+.btn-danger:hover{background:#FCEBEB}
+.msg{font-size:13px;padding:8px 12px;border-radius:8px;display:none;margin-top:6px}
+.msg.success{background:#EAF3DE;color:#3B6D11;display:block}
+.msg.error{background:#FCEBEB;color:#A32D2D;display:block}
+.add-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.add-grid{grid-template-columns:1fr}}
+.tbl-wrap{overflow-x:auto}
+.today-aud{background:#fff;border-radius:10px;border:1px solid #e8e8e8;padding:14px 16px}
+.today-aud-title{font-size:11px;color:#999;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+.today-aud-row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0}
+.today-aud-row.total{border-top:1px solid #f0f0f0;margin-top:6px;padding-top:8px;font-weight:700}
+.col-mono{font-family:monospace;font-size:12px;color:#888}
+.tx-pos{color:#1D9E75;font-weight:600}
+.tx-neg{color:#E24B4A;font-weight:600}
+.search-highlight{background:#fff3cd;border-radius:2px}
+.empty-state{text-align:center;padding:32px;color:#aaa;font-size:14px}
+@media(max-width:800px){.nav-btn{padding:6px 10px;font-size:12px}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M6 11h4M6 15h4M14 11h4M14 15h4"/></svg>
+    帳戶管理系統
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('overview')">📊 總覽</button>
+    <button class="nav-btn" onclick="switchTab('banks')">🏦 銀行帳戶</button>
+    <button class="nav-btn" onclick="switchTab('transactions')">💸 交易記錄</button>
+    <button class="nav-btn" onclick="switchTab('add')">➕ 新增</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- OVERVIEW -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">總銀行結餘</div><div class="metric-value" id="m-total">—</div></div>
+      <div class="metric"><div class="metric-label">今日存款 (IN)</div><div class="metric-value pos" id="m-in">—</div></div>
+      <div class="metric"><div class="metric-label">今日提款 (OUT)</div><div class="metric-value neg" id="m-out">—</div></div>
+      <div class="metric"><div class="metric-label">今日盈虧</div><div class="metric-value" id="m-pl">—</div></div>
+    </div>
+
+    <div class="overview-grid">
+      <div class="card">
+        <div class="card-header">銀行帳戶一覽</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>銀行名稱</th><th>昨日結餘</th><th>今日結餘</th><th>交易統計</th><th>狀態</th></tr></thead>
+            <tbody id="overview-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="store-box">
+          <div><div class="store-label">STORE BAL</div></div>
+          <div class="store-box-right"><div class="store-value" id="store-val">—</div></div>
+        </div>
+        <div class="today-aud">
+          <div class="today-aud-title">TODAY AUD</div>
+          <div class="today-aud-row"><span>Deposit</span><span class="tx-pos" id="aud-dep">—</span></div>
+          <div class="today-aud-row"><span>Withdraw</span><span class="tx-neg" id="aud-with">—</span></div>
+          <div class="today-aud-row total"><span>Today W/L</span><span id="aud-pl">—</span></div>
+        </div>
+        <div class="side-card">
+          <div class="side-card-title">EverydayFill Partnership</div>
+          <div class="side-card-row"><span>Partnership new depo</span><span id="p-depo">—</span></div>
+          <div class="side-card-row"><span>AD1</span><span id="p-ad1">—</span></div>
+          <div class="side-card-row"><span>AD2</span><span id="p-ad2">—</span></div>
+        </div>
+        <div class="side-card">
+          <div class="side-card-title">帳戶統計</div>
+          <div class="side-card-row"><span>NEWDeposit</span><span id="stat-new">—</span></div>
+          <div class="side-card-row"><span>Total Active</span><span id="stat-active">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BANKS -->
+  <div class="tab-panel" id="tab-banks">
+    <div class="filter-row">
+      <input type="text" id="bank-filter" placeholder="🔍 搜尋銀行名稱..." oninput="renderBankTable()">
+      <select onchange="renderBankTable()" id="bank-status-filter">
+        <option value="">全部狀態</option>
+        <option value="active">正常</option>
+        <option value="no-withdraw">不可提款</option>
+        <option value="limit">有限制</option>
+        <option value="negative">負結餘</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>銀行名稱</th><th>限制</th><th>昨日結餘</th><th>今日結餘</th><th>IN 金額 (次)</th><th>OUT 金額 (次)</th><th>狀態</th><th>操作</th></tr></thead>
+          <tbody id="bank-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <div class="tab-panel" id="tab-transactions">
+    <div class="filter-row">
+      <input type="text" id="tx-search" placeholder="🔍 搜尋 ID / 參考碼..." oninput="renderTxTable()">
+      <select id="tx-bank-filter" onchange="renderTxTable()"><option value="">所有銀行</option></select>
+      <select id="tx-type-filter" onchange="renderTxTable()">
+        <option value="">全部類型</option>
+        <option value="in">存款 (IN)</option>
+        <option value="out">提款 (OUT)</option>
+      </select>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span>交易記錄</span>
+        <span id="tx-count" style="font-size:12px;color:#aaa;font-weight:400"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>時間</th><th>帳戶 ID</th><th>金額</th><th>類型</th><th>銀行</th><th>參考碼</th><th>備註</th><th>盈虧</th><th>操作</th></tr></thead>
+          <tbody id="tx-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD -->
+  <div class="tab-panel" id="tab-add">
+    <div class="add-grid">
+      <div class="form-section">
+        <div class="form-section-title">💸 新增交易記錄</div>
+        <div class="form-grid">
+          <div class="form-group"><label>時間</label><input type="time" id="add-time"></div>
+          <div class="form-group"><label>帳戶 ID</label><input type="text" id="add-id" placeholder="A33A855A3"></div>
+          <div class="form-group">
+            <label>類型</label>
+            <select id="add-type">
+              <option value="in">存款 (IN +)</option>
+              <option value="out">提款 (OUT -)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>金額 (AUD)</label><input type="number" id="add-amount" placeholder="0.00" min="0" step="0.01"></div>
+        </div>
+        <div class="form-group" style="margin-top:10px">
+          <label>銀行</label>
+          <select id="add-bank-sel"></select>
+        </div>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="form-group"><label>參考碼</label><input type="text" id="add-ref" placeholder="16576307000"></div>
+          <div class="form-group"><label>備註</label><input type="text" id="add-remark" placeholder="(選填)"></div>
+        </div>
+        <div class="form-group" style="margin-top:10px">
+          <label>盈虧</label>
+          <input type="number" id="add-winlose" placeholder="0" step="0.01">
+        </div>
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn-primary" onclick="addTransaction()">新增交易</button>
+          <button class="btn-secondary" onclick="clearTxForm()">清除</button>
+        </div>
+        <div class="msg" id="tx-msg"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="form-section">
+          <div class="form-section-title">🏦 新增銀行帳戶</div>
+          <div class="form-group"><label>銀行名稱</label><input type="text" id="new-bank-name" placeholder="例：22.ANZ-JOHN"></div>
+          <div class="form-group" style="margin-top:10px"><label>昨日結餘</label><input type="number" id="new-bank-bal" placeholder="0.00" step="0.01"></div>
+          <div class="form-group" style="margin-top:10px">
+            <label>限制</label>
+            <select id="new-bank-limit">
+              <option value="">無限制</option>
+              <option value="No Withdraw">不可提款 (No Withdraw)</option>
+              <option value="limit 1k">限額 1k</option>
+              <option value="limit 5k">限額 5k</option>
+            </select>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn-primary" onclick="addBank()">新增銀行</button>
+          </div>
+          <div class="msg" id="bank-msg"></div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">⚙️ 更新設定</div>
+          <div class="form-grid">
+            <div class="form-group"><label>Store Bal</label><input type="number" id="edit-store" placeholder="-7995.6" step="0.01"></div>
+            <div class="form-group"><label>Partnership new depo</label><input type="number" id="edit-pdepo" placeholder="15"></div>
+            <div class="form-group"><label>AD1</label><input type="number" id="edit-ad1" placeholder="0"></div>
+            <div class="form-group"><label>AD2</label><input type="number" id="edit-ad2" placeholder="0"></div>
+            <div class="form-group"><label>NEWDeposit</label><input type="number" id="edit-newdep" placeholder="18"></div>
+            <div class="form-group"><label>Total Active</label><input type="number" id="edit-active" placeholder="80"></div>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn-primary" onclick="updateSettings()">更新設定</button>
+          </div>
+          <div class="msg" id="settings-msg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DEFAULT_BANKS = [
+  {id:1,name:'1. Elite 代收',limit:'',balY:5166.01,balT:5793.09,inAmt:627.08,inCount:20,outAmt:0,outCount:0},
+  {id:2,name:'2. 76pay',limit:'',balY:4598.51,balT:4598.51,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:3,name:'0.DT',limit:'',balY:2301.1,balT:3941.83,inAmt:1640.73,inCount:39,outAmt:0,outCount:0},
+  {id:4,name:'3. Payplus',limit:'',balY:0,balT:0,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:5,name:'4.LPay',limit:'',balY:8845.11,balT:8845.11,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:6,name:'5.ING- Yong Cheng Lee',limit:'No Withdraw',balY:4338.04,balT:4338.04,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:7,name:'6.NAB- Rajan Dahal',limit:'No Withdraw',balY:1553.04,balT:1553.04,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:8,name:'7-BW-M Navakalevu',limit:'',balY:28.19,balT:28.19,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:9,name:'8.Ubank-MARK ANNAND',limit:'',balY:141.29,balT:145.49,inAmt:550.27,inCount:13,outAmt:546.07,outCount:8},
+  {id:10,name:'9.ANZ-ROBERT',limit:'limit 1k',balY:652.8,balT:4.65,inAmt:0,inCount:0,outAmt:648.15,outCount:5},
+  {id:11,name:'10. ELIZABETH LOUISE',limit:'',balY:348.68,balT:26.48,inAmt:0,inCount:0,outAmt:322.2,outCount:3},
+  {id:12,name:'12.SUN-Melanie Hanlon',limit:'',balY:50.15,balT:30.15,inAmt:0,inCount:0,outAmt:20,outCount:1},
+  {id:13,name:'13.West-Mike nagof',limit:'',balY:69.87,balT:69.87,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:14,name:'14.DMITRI OLBINSKI',limit:'',balY:208.73,balT:29.58,inAmt:494,inCount:15,outAmt:673.15,outCount:5},
+  {id:15,name:'15.TEIGAN MORRIS WO.',limit:'',balY:25.54,balT:25.54,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:16,name:'19.BW-Patrick Johson',limit:'',balY:34.53,balT:34.53,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:17,name:'21.BW-Jocelyne',limit:'',balY:36.07,balT:36.07,inAmt:0,inCount:0,outAmt:0,outCount:0},
+  {id:18,name:'16. AU Trust',limit:'',balY:4093.87,balT:4228.87,inAmt:135,inCount:4,outAmt:0,outCount:0},
+  {id:19,name:'17. Amopay',limit:'',balY:3948.89,balT:4436.89,inAmt:488,inCount:2,outAmt:0,outCount:0},
+  {id:20,name:'18. Redeposit',limit:'',balY:0,balT:0,inAmt:860.04,inCount:6,outAmt:860.04,outCount:6},
+  {id:21,name:'20. Gong Store',limit:'',balY:-6877.93,balT:-7995.6,inAmt:193.86,inCount:2,outAmt:1311.53,outCount:3},
+];
+
+const DEFAULT_TX = [
+  {time:'12:58',id:'A33A855A3',amount:16.38,type:'in',bank:'1. Elite 代收',ref:'16576307000',remark:'',winlose:0},
+  {time:'12:58',id:'A25902019',amount:20,type:'in',bank:'1. Elite 代收',ref:'16576309719',remark:'',winlose:0},
+  {time:'12:58',id:'A29AA2696',amount:20,type:'in',bank:'1. Elite 代收',ref:'16576310888',remark:'',winlose:0},
+  {time:'13:06',id:'A31995000',amount:20,type:'out',bank:'8.Ubank-MARK ANNAND',ref:'16576303592',remark:'',winlose:0},
+  {time:'13:09',id:'A299127A3',amount:36,type:'in',bank:'1. Elite 代收',ref:'16576371836',remark:'',winlose:0},
+  {time:'13:11',id:'A29600788',amount:100,type:'in',bank:'1. Elite 代收',ref:'16576379961',remark:'',winlose:0},
+  {time:'13:20',id:'A25902019',amount:16.45,type:'in',bank:'1. Elite 代收',ref:'16576428964',remark:'',winlose:0},
+  {time:'13:30',id:'A28060503',amount:50,type:'in',bank:'1. Elite 代收',ref:'16576484564',remark:'',winlose:0},
+  {time:'13:31',id:'A33998A65',amount:20,type:'out',bank:'18. Redeposit',ref:'16576490455',remark:'',winlose:0},
+  {time:'13:31',id:'A33998A65',amount:20,type:'in',bank:'18. Redeposit',ref:'16576493905',remark:'',winlose:0},
+  {time:'13:35',id:'A26196100',amount:30,type:'in',bank:'1. Elite 代收',ref:'16576507685',remark:'',winlose:0},
+  {time:'13:50',id:'A299127A3',amount:108.03,type:'out',bank:'8.Ubank-MARK ANNAND',ref:'16576579019',remark:'',winlose:0},
+  {time:'13:53',id:'A3A005A83',amount:20,type:'out',bank:'18. Redeposit',ref:'16576609469',remark:'',winlose:0},
+  {time:'13:53',id:'A3A005A83',amount:20,type:'in',bank:'18. Redeposit',ref:'16576613967',remark:'',winlose:0},
+  {time:'13:56',id:'A32119998',amount:20,type:'in',bank:'1. Elite 代收',ref:'16576626913',remark:'',winlose:0},
+  {time:'13:56',id:'A28272723',amount:50.75,type:'in',bank:'1. Elite 代收',ref:'16576628272',remark:'',winlose:0},
+];
+
+const DEFAULT_SETTINGS = {storeBal:-7995.6,pDepo:15,ad1:0,ad2:0,newDep:18,active:80};
+
+let banks, txs, settings;
+
+function load(){
+  try{banks=JSON.parse(localStorage.getItem('bms-banks'))||JSON.parse(JSON.stringify(DEFAULT_BANKS))}catch{banks=JSON.parse(JSON.stringify(DEFAULT_BANKS))}
+  try{txs=JSON.parse(localStorage.getItem('bms-tx'))||JSON.parse(JSON.stringify(DEFAULT_TX))}catch{txs=JSON.parse(JSON.stringify(DEFAULT_TX))}
+  try{settings=JSON.parse(localStorage.getItem('bms-settings'))||Object.assign({},DEFAULT_SETTINGS)}catch{settings=Object.assign({},DEFAULT_SETTINGS)}
+}
+
+function save(){
+  localStorage.setItem('bms-banks',JSON.stringify(banks));
+  localStorage.setItem('bms-tx',JSON.stringify(txs));
+  localStorage.setItem('bms-settings',JSON.stringify(settings));
+}
+
+function fmt(v,sign=false){
+  const s='$'+Math.abs(v).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(sign)return (v>=0?'+':'-')+s;
+  return (v<0?'-':'')+s;
+}
+
+function statusBadge(b){
+  if(b.limit==='No Withdraw')return '<span class="badge badge-red">不可提款</span>';
+  if(b.limit&&b.limit.includes('limit'))return '<span class="badge badge-amber">'+b.limit+'</span>';
+  if(b.balT<0)return '<span class="badge badge-red">負結餘</span>';
+  return '<span class="badge badge-green">正常</span>';
+}
+
+function renderOverview(){
+  const total=banks.reduce((a,b)=>a+b.balT,0);
+  const inTotal=txs.filter(t=>t.type==='in').reduce((a,t)=>a+t.amount,0);
+  const outTotal=txs.filter(t=>t.type==='out').reduce((a,t)=>a+t.amount,0);
+  const pl=inTotal-outTotal;
+  document.getElementById('m-total').textContent=fmt(total);
+  document.getElementById('m-in').textContent=fmt(inTotal);
+  document.getElementById('m-out').textContent=fmt(outTotal);
+  const plEl=document.getElementById('m-pl');
+  plEl.textContent=fmt(pl,true);
+  plEl.className='metric-value '+(pl>=0?'pos':'neg');
+  document.getElementById('store-val').textContent=fmt(settings.storeBal);
+  document.getElementById('aud-dep').textContent=fmt(inTotal);
+  document.getElementById('aud-with').textContent='-'+fmt(outTotal);
+  const audPl=document.getElementById('aud-pl');
+  audPl.textContent=fmt(pl,true);
+  audPl.className=pl>=0?'tx-pos':'tx-neg';
+  document.getElementById('p-depo').textContent=settings.pDepo;
+  document.getElementById('p-ad1').textContent=settings.ad1;
+  document.getElementById('p-ad2').textContent=settings.ad2;
+  document.getElementById('stat-new').textContent=settings.newDep;
+  document.getElementById('stat-active').textContent=settings.active;
+  document.getElementById('overview-tbody').innerHTML=banks.map(b=>`
+    <tr>
+      <td><strong>${b.name}</strong></td>
+      <td>${fmt(b.balY)}</td>
+      <td style="font-weight:600;color:${b.balT<0?'#E24B4A':'inherit'}">${fmt(b.balT)}</td>
+      <td style="font-size:12px;color:#999">IN ${b.inAmt.toFixed(2)} (${b.inCount}) | OUT ${b.outAmt.toFixed(2)} (${b.outCount})</td>
+      <td>${statusBadge(b)}</td>
+    </tr>`).join('');
+}
+
+function renderBankTable(){
+  const q=(document.getElementById('bank-filter').value||'').toLowerCase();
+  const sf=document.getElementById('bank-status-filter').value;
+  const filtered=banks.filter(b=>{
+    if(q&&!b.name.toLowerCase().includes(q))return false;
+    if(sf==='active'&&(b.limit||b.balT<0))return false;
+    if(sf==='no-withdraw'&&b.limit!=='No Withdraw')return false;
+    if(sf==='limit'&&!(b.limit&&b.limit.includes('limit')))return false;
+    if(sf==='negative'&&b.balT>=0)return false;
+    return true;
+  });
+  document.getElementById('bank-tbody').innerHTML=filtered.length?filtered.map(b=>`
+    <tr>
+      <td style="color:#aaa">${b.id}</td>
+      <td><strong>${b.name}</strong></td>
+      <td>${b.limit?'<span class="badge badge-amber">'+b.limit+'</span>':''}</td>
+      <td>${fmt(b.balY)}</td>
+      <td style="font-weight:600;color:${b.balT<0?'#E24B4A':'#1a1a1a'}">${fmt(b.balT)}</td>
+      <td class="tx-pos" style="font-size:12px">+${b.inAmt.toFixed(2)} (${b.inCount})</td>
+      <td class="tx-neg" style="font-size:12px">-${b.outAmt.toFixed(2)} (${b.outCount})</td>
+      <td>${statusBadge(b)}</td>
+      <td><button class="btn-danger" onclick="deleteBank(${b.id})">刪除</button></td>
+    </tr>`).join(''):'<tr><td colspan="9"><div class="empty-state">找不到符合的銀行帳戶</div></td></tr>';
+}
+
+function renderTxTable(){
+  const q=(document.getElementById('tx-search').value||'').toLowerCase();
+  const bf=document.getElementById('tx-bank-filter').value;
+  const tf=document.getElementById('tx-type-filter').value;
+  const filtered=txs.filter((t,i)=>{
+    if(q&&!t.id.toLowerCase().includes(q)&&!(t.ref||'').includes(q)&&!t.bank.toLowerCase().includes(q))return false;
+    if(bf&&t.bank!==bf)return false;
+    if(tf&&t.type!==tf)return false;
+    return true;
+  });
+  document.getElementById('tx-count').textContent=`顯示 ${filtered.length} / 共 ${txs.length} 筆`;
+  document.getElementById('tx-tbody').innerHTML=filtered.length?filtered.map((t,i)=>{
+    const origIdx=txs.indexOf(t);
+    return `<tr>
+      <td>${t.time}</td>
+      <td class="col-mono">${t.id}</td>
+      <td style="font-weight:600;color:${t.type==='in'?'#1D9E75':'#E24B4A'}">${t.type==='in'?'+':'-'}${t.amount.toFixed(2)}</td>
+      <td><span class="badge ${t.type==='in'?'badge-green':'badge-red'}">${t.type==='in'?'IN':'OUT'}</span></td>
+      <td style="font-size:12px">${t.bank}</td>
+      <td class="col-mono">${t.ref||''}</td>
+      <td style="color:#888;font-size:12px">${t.remark||''}</td>
+      <td style="font-weight:600">${t.winlose||0}</td>
+      <td><button class="btn-danger" onclick="deleteTx(${origIdx})">刪除</button></td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="9"><div class="empty-state">找不到符合的交易記錄</div></td></tr>';
+}
+
+function populateBankSelects(){
+  const names=banks.map(b=>b.name);
+  const opts=names.map(n=>`<option value="${n}">${n}</option>`).join('');
+  const addSel=document.getElementById('add-bank-sel');
+  if(addSel)addSel.innerHTML=opts;
+  const filterSel=document.getElementById('tx-bank-filter');
+  if(filterSel)filterSel.innerHTML='<option value="">所有銀行</option>'+opts;
+}
+
+function renderAll(){renderOverview();renderBankTable();renderTxTable();populateBankSelects();}
+
+function showMsg(id,text,type){
+  const el=document.getElementById(id);
+  el.textContent=text;
+  el.className='msg '+type;
+  setTimeout(()=>{el.className='msg';},3000);
+}
+
+function addTransaction(){
+  const time=document.getElementById('add-time').value||'--:--';
+  const id=document.getElementById('add-id').value.trim();
+  const type=document.getElementById('add-type').value;
+  const amount=parseFloat(document.getElementById('add-amount').value);
+  const bank=document.getElementById('add-bank-sel').value;
+  const ref=document.getElementById('add-ref').value.trim();
+  const remark=document.getElementById('add-remark').value.trim();
+  const winlose=parseFloat(document.getElementById('add-winlose').value)||0;
+  if(!id||isNaN(amount)||amount<=0){showMsg('tx-msg','請填寫帳戶 ID 和有效金額','error');return;}
+  txs.push({time,id,amount,type,bank,ref,remark,winlose});
+  // update bank stats
+  const b=banks.find(b=>b.name===bank);
+  if(b){
+    if(type==='in'){b.inAmt=parseFloat((b.inAmt+amount).toFixed(2));b.inCount++;b.balT=parseFloat((b.balT+amount).toFixed(2));}
+    else{b.outAmt=parseFloat((b.outAmt+amount).toFixed(2));b.outCount++;b.balT=parseFloat((b.balT-amount).toFixed(2));}
+  }
+  save();renderAll();
+  showMsg('tx-msg','✓ 已新增交易記錄','success');
+  clearTxForm();
+}
+
+function clearTxForm(){
+  ['add-id','add-amount','add-ref','add-remark','add-winlose'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value='';
+  });
+}
+
+function addBank(){
+  const name=document.getElementById('new-bank-name').value.trim();
+  const bal=parseFloat(document.getElementById('new-bank-bal').value)||0;
+  const limit=document.getElementById('new-bank-limit').value;
+  if(!name){showMsg('bank-msg','請填寫銀行名稱','error');return;}
+  if(banks.find(b=>b.name===name)){showMsg('bank-msg','銀行名稱已存在','error');return;}
+  const newId=Math.max(...banks.map(b=>b.id))+1;
+  banks.push({id:newId,name,limit,balY:bal,balT:bal,inAmt:0,inCount:0,outAmt:0,outCount:0});
+  save();renderAll();
+  showMsg('bank-msg','✓ 已新增銀行：'+name,'success');
+  document.getElementById('new-bank-name').value='';
+  document.getElementById('new-bank-bal').value='';
+}
+
+function deleteBank(id){
+  if(!confirm('確定要刪除這個銀行帳戶嗎？'))return;
+  banks=banks.filter(b=>b.id!==id);
+  save();renderAll();
+}
+
+function deleteTx(idx){
+  if(!confirm('確定要刪除這筆交易記錄嗎？'))return;
+  const t=txs[idx];
+  const b=banks.find(b=>b.name===t.bank);
+  if(b){
+    if(t.type==='in'){b.inAmt=Math.max(0,parseFloat((b.inAmt-t.amount).toFixed(2)));b.inCount=Math.max(0,b.inCount-1);b.balT=parseFloat((b.balT-t.amount).toFixed(2));}
+    else{b.outAmt=Math.max(0,parseFloat((b.outAmt-t.amount).toFixed(2)));b.outCount=Math.max(0,b.outCount-1);b.balT=parseFloat((b.balT+t.amount).toFixed(2));}
+  }
+  txs.splice(idx,1);
+  save();renderAll();
+}
+
+function updateSettings(){
+  const sb=parseFloat(document.getElementById('edit-store').value);
+  const pd=parseInt(document.getElementById('edit-pdepo').value);
+  const a1=parseInt(document.getElementById('edit-ad1').value);
+  const a2=parseInt(document.getElementById('edit-ad2').value);
+  const nd=parseInt(document.getElementById('edit-newdep').value);
+  const ac=parseInt(document.getElementById('edit-active').value);
+  if(!isNaN(sb))settings.storeBal=sb;
+  if(!isNaN(pd))settings.pDepo=pd;
+  if(!isNaN(a1))settings.ad1=a1;
+  if(!isNaN(a2))settings.ad2=a2;
+  if(!isNaN(nd))settings.newDep=nd;
+  if(!isNaN(ac))settings.active=ac;
+  save();renderOverview();
+  showMsg('settings-msg','✓ 設定已更新','success');
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  const idx={overview:0,banks:1,transactions:2,add:3}[tab];
+  document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+}
+
+// set current time default
+const now=new Date();
+const hh=String(now.getHours()).padStart(2,'0');
+const mm=String(now.getMinutes()).padStart(2,'0');
+document.getElementById('add-time').value=hh+':'+mm;
+
+load();
+renderAll();
+</script>
+</body>
+</html>
